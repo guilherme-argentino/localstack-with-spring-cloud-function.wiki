@@ -1,22 +1,3 @@
----
-title: "Spring Cloud Function"
-tags: [
-  "serverless-framework",
-  "spring",
-  "spring-cloud",
-  "spring-cloud-function",
-  "jvm",
-  "kotlin"
-]
-categories: ["LocalStack Community", "LocalStack Pro"]
-date: 2021-09-28
-weight: 5
-description: >
-  Use Spring Cloud Function framework with LocalStack
----
-
-<img src="spring-logo.svg" width="600px" alt="Spring logo"><br />
-
 ## Overview
 
 In this guide, you will learn how to use LocalStack to test
