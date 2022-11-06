@@ -9,10 +9,9 @@ your serverless applications powered by Spring Cloud Function framework.
 | Edition      | community [pro]   |
 | Platform     | x64_86 (-aarch64) |
 
-{{% alert title="aarch64 warning" color="warning" %}}
-Some features and services described in this document may not work properly on
-aarch64, including Apple's M1 silicon
-{{% /alert %}}
+> **Warning**
+> Some features and services described in this document may not work properly on
+> aarch64, including Apple's M1 silicon
 
 ## Covered Topics
 
@@ -60,22 +59,22 @@ install the Gradle build tool on your machine.
 
 Then run the following command to initialize a new Gradle project
 
-{{< command >}}
+```shell
 $ gradle init
-{{< / command >}}
+```
 
 Running the command below will run the gradle wrapper task
 
-{{< command >}}
+```shell
 $ gradle wrapper
-{{< / command >}}
+```
 
 After running the wrapper task, you will find the Gradle wrapper script `gradlew`.
 From now on, we will use the wrapper instead of the globally installed Gradle binary:
 
-{{< command >}}
+```shell
 $ ./gradlew <command>
-{{< / command >}}
+```
 
 ### Project Settings
 
@@ -114,7 +113,7 @@ To that end, we use the "Shadow Jar" plugin.
 
 Here's our final `build.gradle`:
 
-{{< highlight gradle "linenos=table" >}}
+```gradle
 plugins {
   id "java"
   id "org.jetbrains.kotlin.jvm" version '1.5.31'
@@ -191,7 +190,7 @@ shadowJar {
 }
 
 assemble.dependsOn shadowJar
-{{< / highlight >}}
+```
 
 Please note that we will be using `org.localstack.sampleproject` as a
 working namespace, and `org.localstack.sampleproject.Application` as an
@@ -250,7 +249,7 @@ org.springframework.cloud.function.adapter.aws.FunctionInvoker::handleRequest
 Now our application needs an entry-class, the one we referenced earlier.
 Let's add it under `src/main/kotlin/org/localstack/sampleproject/Application.kt`.
 
-{{< highlight kotlin "linenos=table" >}}
+```kotlin
 package org.localstack.sampleproject
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
@@ -261,7 +260,7 @@ class Application
 fun main(args: Array<String>) {
     // Do nothing unless you use a custom runtime
 }
-{{< / highlight >}}
+```
 
 ### Configure Jackson
 
@@ -270,7 +269,7 @@ The easiest way to get started with JSON is to use the Jackson library.
 Let's configure it by creating a new configuration class `JacksonConfiguration.kt` under
 `src/main/kotlin/org/localstack/sampleproject/config`:
 
-{{< highlight kotlin "linenos=table" >}}
+```kotlin
 package org.localstack.sampleproject.config
 
 import com.fasterxml.jackson.annotation.JsonInclude
@@ -302,7 +301,7 @@ class JacksonConfiguration {
     }
 }
 
-{{< / highlight >}}
+```
 
 In applications where you need support for multiple formats or a format
 different from JSON (for example, SOAP/XML applications) simply use multiple
@@ -314,7 +313,7 @@ implementations.
 
 Let's create a small logging utility to simplify interactions with the logger
 
-{{< highlight kotlin "linenos=table" >}}
+```kotlin
 package org.localstack.sampleproject.util
 
 import org.apache.logging.log4j.LogManager
@@ -323,7 +322,7 @@ import org.apache.logging.log4j.Logger
 open class Logger {
     val LOGGER: Logger = LogManager.getLogger(javaClass.enclosingClass)
 }
-{{< / highlight >}}
+```
 
 ### Add Request/Response utilities
 
@@ -338,7 +337,7 @@ Your application may even support multiple protocols with different request/resp
 
 Let's define utility functions to to build  API gateway responses:
 
-{{< highlight kotlin "linenos=table" >}}
+```kotlin
 package org.localstack.sampleproject.util
 
 import org.springframework.messaging.Message
@@ -360,11 +359,11 @@ fun <T>buildJsonResponse(data: T, code: Int = 200): Message<T> {
 
 fun buildJsonErrorResponse(message: String, code: Int = 500) =
     buildJsonResponse(ResponseError(message), code)
-{{< / highlight >}}
+```
 
 And now a utility function to process API Gateway requests:
 
-{{< highlight kotlin "linenos=table" >}}
+```kotlin
 package org.localstack.sampleproject.util
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent
@@ -388,7 +387,7 @@ fun <T>apiGatewayFunction(
         return@Function buildJsonErrorResponse(message ?: "", 500)
     }
 }
-{{< / highlight >}}
+```
 
 ### Creating a sample Model / DTO
 
@@ -396,7 +395,7 @@ To transfer data from requests into something more meaningful than JSON strings
 (and back) you will be using a lot of Models and Data Transfer Objects (DTOs).
 It's time to define our first one.
 
-{{< highlight kotlin "linenos=table" >}}
+```kotlin
 package org.localstack.sampleproject.model
 
 import com.fasterxml.jackson.annotation.JsonIgnore
@@ -408,14 +407,14 @@ data class SampleModel(
     @JsonIgnore
     val jsonIgnoredProperty: String? = null,
 )
-{{< / highlight >}}
+```
 
 ### Creating Rest API endpoints
 
 Let's add our first endpoints to simulate CRUD operations on previously
 defined `SampleModel`:
 
-{{< highlight kotlin "linenos=table" >}}
+```kotlin
 package org.localstack.sampleproject.api
 
 import com.fasterxml.jackson.databind.ObjectMapper
@@ -458,23 +457,23 @@ class SampleApi(private val objectMapper: ObjectMapper) {
         buildJsonResponse(SAMPLE_RESPONSE.find { it.id == desiredId })
     }
 }
-{{< / highlight >}}
+```
 
 Note how we used Spring's dependency injection to inject `ObjectMapper` Bean we
 configured earlier.
 
 #### Cold Start and Warmup (PRO)
 
-{{% alert title="Pro Features" color="info" %}}
-Please note that *EVENTS* is a LocalStack PRO feature and is not supported
-in Community version
-{{% /alert %}}
+> **Warning**
+> Please note that *EVENTS* is a LocalStack PRO feature and is not supported
+> in the Community version
+
 
 We know Java's cold start is always a pain.
 To minimize this pain, we will try to define a pre-warming endpoint within the Rest API.
 By invoking this function every 5-10 mins we can make sure Rest API lambda is always kept in a pre-warmed state.
 
-{{< highlight kotlin "linenos=table" >}}
+```kotlin
 package org.localstack.sampleproject.api
 
 import com.fasterxml.jackson.databind.ObjectMapper
@@ -493,7 +492,7 @@ class ScheduleApi(private val objectMapper: ObjectMapper) {
         buildJsonResponse("OK")
     }
 }
-{{< / highlight >}}
+```
 
 Now you can add a scheduled event to the Rest API lambda function with the following synthetic payload (to simulate API gateway request).
 This way, you can define any other scheduled events, but we recommend using pure lambda functions.
@@ -516,7 +515,7 @@ We can still define pure lambda functions, DynamoDB stream handlers, and so on.
 
 Below you can find a little example of few lambda functions grouped in `LambdaApi` class.
 
-{{< highlight kotlin "linenos=table" >}}
+```kotlin
 package org.localstack.sampleproject.api
 
 import com.amazonaws.services.lambda.runtime.events.DynamodbEvent
@@ -555,7 +554,7 @@ class LambdaApi : SpringBootStreamHandler() {
         }
     }
 }
-{{< / highlight >}}
+```
 
 As you can see from the example above, we are using `SpringBootStreamHandler`
 class as a base that takes care of the application bootstrapping process and
@@ -573,132 +572,7 @@ The `Lambda-Events` package comes with a set of predefined wrappers that you can
 Check our [sample project](https://github.com/localstack/localstack-pro-samples/tree/master/sample-archive/spring-cloud-function-microservice)
 for usage examples.
 
-{{< tabpane >}}
-{{< tab header="Serverless" lang="yaml" >}}
-service: localstack-sampleproject-serverless
-
-provider:
-  name: aws
-  runtime: java11
-  stage: ${opt:stage}
-  region: us-west-1
-  lambdaHashingVersion: 20201221
-  deploymentBucket:
-    name: deployment-bucket
-
-package:
-  artifact: build/libs/localstack-sampleproject-all.jar
-
-plugins:
-  - serverless-localstack
-  - serverless-deployment-bucket
-
-custom:
-  localstack:
-    stages:
-      - local
-
-functions:
-  http_proxy:
-    timeout: 30
-    handler: org.springframework.cloud.function.adapter.aws.FunctionInvoker::handleRequest
-    events:
-      - http:
-          path: /{proxy+}
-          method: ANY
-          cors: true
-      # Please, note that events are a LocalStack PRO feature
-      - schedule:
-          rate: rate(10 minutes)
-          enabled: true
-          input:
-            httpMethod: SCHEDULE
-            path: warmup
-  lambda_helloOne:
-    timeout: 30
-    handler: org.localstack.sampleproject.api.LambdaApi
-    environment:
-      FUNCTION_NAME: functionOne
-  lambda_helloTwo:
-    timeout: 30
-    handler: org.localstack.sampleproject.api.LambdaApi
-    environment:
-      FUNCTION_NAME: functionTwo
-{{< /tab >}}
-{{< tab header="AWS CDK" lang="kotlin" >}}
-package org.localstack.cdkstack
-
-import java.util.UUID
-import software.amazon.awscdk.core.Construct
-import software.amazon.awscdk.core.Duration
-import software.amazon.awscdk.core.Stack
-import software.amazon.awscdk.services.apigateway.CorsOptions
-import software.amazon.awscdk.services.apigateway.LambdaRestApi
-import software.amazon.awscdk.services.apigateway.StageOptions
-import software.amazon.awscdk.services.events.Rule
-import software.amazon.awscdk.services.events.RuleTargetInput
-import software.amazon.awscdk.services.events.Schedule
-import software.amazon.awscdk.services.events.targets.LambdaFunction
-import software.amazon.awscdk.services.lambda.*
-import software.amazon.awscdk.services.lambda.Function
-import software.amazon.awscdk.services.s3.Bucket
-
-private val STAGE = System.getenv("STAGE") ?: "local"
-private const val JAR_PATH = "../../build/libs/localstack-sampleproject-all.jar"
-
-class ApplicationStack(parent: Construct, name: String) : Stack(parent, name) {
-
-    init {
-        val restApiLambda = Function.Builder.create(this, "RestApiFunction")
-            .code(Code.fromAsset(JAR_PATH))
-            .handler("org.springframework.cloud.function.adapter.aws.FunctionInvoker")
-            .timeout(Duration.seconds(30))
-            .runtime(Runtime.JAVA_11)
-            .tracing(Tracing.ACTIVE)
-            .build()
-
-        val corsOptions = CorsOptions.builder().allowOrigins(listOf("*")).allowMethods(listOf("*")).build()
-
-        LambdaRestApi.Builder.create(this, "ExampleRestApi")
-            .proxy(true)
-            .restApiName("ExampleRestApi")
-            .defaultCorsPreflightOptions(corsOptions)
-            .deployOptions(StageOptions.Builder().stageName(STAGE).build())
-            .handler(restApiLambda)
-            .build()
-
-        val warmupRule = Rule.Builder.create(this, "WarmupRule")
-            .schedule(Schedule.rate(Duration.minutes(10)))
-            .build()
-
-        val warmupTarget = LambdaFunction.Builder.create(restApiLambda)
-            .event(RuleTargetInput.fromObject(mapOf("httpMethod" to "SCHEDULE", "path" to "warmup")))
-            .build()
-
-        // Please note that events is a LocalStack PRO feature
-        warmupRule.addTarget(warmupTarget)
-
-        SingletonFunction.Builder.create(this, "ExampleFunctionOne")
-            .code(Code.fromAsset(JAR_PATH))
-            .handler("org.localstack.sampleproject.api.LambdaApi")
-            .environment(mapOf("FUNCTION_NAME" to "functionOne"))
-            .timeout(Duration.seconds(30))
-            .runtime(Runtime.JAVA_11)
-            .uuid(UUID.randomUUID().toString())
-            .build()
-
-        SingletonFunction.Builder.create(this, "ExampleFunctionTwo")
-            .code(Code.fromAsset(JAR_PATH))
-            .handler("org.localstack.sampleproject.api.LambdaApi")
-            .environment(mapOf("FUNCTION_NAME" to "functionTwo"))
-            .timeout(Duration.seconds(30))
-            .runtime(Runtime.JAVA_11)
-            .uuid(UUID.randomUUID().toString())
-            .build()
-    }
-}
-{{< /tab >}}
-{{< tab header="Terraform" lang="tf" >}}
+```terraform
 variable "STAGE" {
     type    = string
     default = "local"
@@ -846,8 +720,7 @@ resource "aws_lambda_function" "exampleFunctionTwo" {
         }
     }
 }
-{{< /tab >}}
-{{< /tabpane >}}
+```
 
 ## Testing, Debugging and Code hot-swapping
 
